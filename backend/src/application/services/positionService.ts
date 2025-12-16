@@ -33,13 +33,43 @@ export const getCandidatesByPositionService = async (positionId: number) => {
     }
 };
 
+export const getAllPositionsService = async () => {
+    try {
+        const positions = await prisma.position.findMany({
+            include: {
+                company: true
+            },
+            orderBy: {
+                id: 'asc'
+            }
+        });
+
+        return positions.map(position => ({
+            id: position.id,
+            title: position.title,
+            description: position.description,
+            status: position.status,
+            location: position.location,
+            applicationDeadline: position.applicationDeadline,
+            companyName: position.company?.name || 'Sin compañía'
+        }));
+    } catch (error) {
+        console.error('Error retrieving positions:', error);
+        throw new Error('Error retrieving positions');
+    }
+};
+
 export const getInterviewFlowByPositionService = async (positionId: number) => {
     const positionWithInterviewFlow = await prisma.position.findUnique({
         where: { id: positionId },
         include: {
             interviewFlow: {
                 include: {
-                    interviewSteps: true
+                    interviewSteps: {
+                        orderBy: {
+                            orderIndex: 'asc'
+                        }
+                    }
                 }
             }
         }
@@ -47,6 +77,10 @@ export const getInterviewFlowByPositionService = async (positionId: number) => {
 
     if (!positionWithInterviewFlow) {
         throw new Error('Position not found');
+    }
+
+    if (!positionWithInterviewFlow.interviewFlow) {
+        throw new Error('Position does not have an interview flow configured');
     }
 
     // Formatear la respuesta para incluir el nombre de la posición y el flujo de entrevistas

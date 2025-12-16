@@ -46,9 +46,21 @@ app.post('/upload', uploadFile);
 // Route to get candidates by position
 app.use('/position', positionRoutes);
 
+// Middleware de logging (debe ir después de las rutas para registrar todas las peticiones)
 app.use((req, res, next) => {
   console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
   next();
+});
+
+// Handler 404 para rutas no encontradas
+app.use((req, res) => {
+  console.error(`404 - Ruta no encontrada: ${req.method} ${req.path}`);
+  res.status(404).json({ 
+    message: 'Ruta no encontrada', 
+    method: req.method, 
+    path: req.path,
+    availableRoutes: ['/position', '/position/:id/candidates', '/position/:id/interviewflow', '/candidates', '/upload']
+  });
 });
 
 const port = 3010;
